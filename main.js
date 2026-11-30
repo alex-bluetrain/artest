@@ -12,7 +12,7 @@ import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 const params = new URLSearchParams(location.search);
 const num = (k, d) => (params.has(k) ? Number(params.get(k)) : d);
 
-// Pose inicial = objeto "Camera" de living_room_web.blend, en coords glTF.
+// Pose inicial = cámara de la escena Web de living_room.blend, en coords glTF.
 // Blender (-3.3665, -2.4405, 1.8503) mirando (0.9755, 0.0377, -0.217) → glTF (x, z, -y).
 const SPAWN_POS = new THREE.Vector3(-3.3665, 1.8503, 2.4405);
 const SPAWN_YAW = Math.atan2(-0.9755, 0.0377); // la cámara three mira hacia -Z
