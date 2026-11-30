@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Living Room</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #111; color: #eee; font-family: system-ui, sans-serif; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+  [hidden] { display: none !important; }
+  #ui { position: fixed; inset: 0; }
+  #ui canvas { position: absolute; inset: 0; display: block; }
+  #fps { position: absolute; top: max(16px, env(safe-area-inset-top)); right: 16px; padding: 4px 8px; border-radius: 6px; background: rgba(0,0,0,.5); color: #fff; font: 600 13px ui-monospace, monospace; pointer-events: none; }
+  #altura { position: absolute; left: 16px; bottom: 40px; height: min(40vh, 320px); width: 64px; padding: 10px 0; border-radius: 10px; background: rgba(0,0,0,.45); color: #fff; font: 600 13px system-ui; touch-action: none; display: flex; flex-direction: column; align-items: center; gap: 8px; box-sizing: border-box; }
+  #altura input { writing-mode: vertical-lr; direction: rtl; flex: 1; width: 32px; margin: 0; }
+  #zoom { position: absolute; top: max(16px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); padding: 6px 12px; border-radius: 8px; background: rgba(0,0,0,.5); color: #fff; font: 600 15px system-ui; opacity: 0; transition: opacity .3s; pointer-events: none; }
+  #estab { position: absolute; top: max(16px, env(safe-area-inset-top)); left: 16px; max-height: calc(100vh - 2 * max(16px, env(safe-area-inset-top))); display: flex; flex-direction: column; align-items: flex-start; gap: 6px; font: 600 13px system-ui; }
+  #estab button { padding: 6px 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,.35); background: rgba(0,0,0,.5); color: #fff; font: inherit; }
+  #estab button.on { background: #f5c400; color: #000; border-color: #f5c400; }
+  #estabOpc { display: flex; flex-wrap: wrap; gap: 6px; max-width: 250px; }
+  #custom { flex: 0 1 auto; min-height: 0; overflow-y: auto; touch-action: pan-y; width: 250px; padding: 8px 10px; border-radius: 10px; background: rgba(0,0,0,.55); color: #fff; box-sizing: border-box; }
+  #custom label { display: block; margin: 4px 0; font: 600 12px system-ui; }
+  #custom label span { float: right; font-family: ui-monospace, monospace; }
+  #custom input { width: 100%; margin: 2px 0 0; }
+  #strafe { position: absolute; right: 18px; bottom: 200px; width: 160px; height: 44px; border-radius: 22px; background: rgba(255,255,255,.12); border: 2px solid rgba(255,255,255,.35); touch-action: none; }
+  #strafePerilla { position: absolute; left: 58px; top: 0; width: 44px; height: 44px; border-radius: 50%; background: rgba(255,255,255,.55); pointer-events: none; }
+  #joy { position: absolute; right: 28px; bottom: 40px; width: 140px; height: 140px; border-radius: 50%; background: rgba(255,255,255,.12); border: 2px solid rgba(255,255,255,.35); touch-action: none; }
+  #perilla { position: absolute; left: 40px; top: 40px; width: 60px; height: 60px; border-radius: 50%; background: rgba(255,255,255,.55); pointer-events: none; }
+</style>
+</head>
+<body>
+<div id="ui">
+  <div id="zoom"></div>
+  <div id="fps"></div>
+  <label id="altura" hidden><span id="alturaTxt"></span><input id="alturaIn" type="range" min="0.30" max="2.50" step="0.01"></label>
+  <div id="estab" hidden>
+    <button id="estabBtn"></button>
+    <div id="estabOpc" hidden>
+      <button data-modo="smooth">Smooth</button><button data-modo="gimbal">Gimbal</button><button data-modo="steadicam">Steadicam</button><button data-modo="ninguno">Ninguno</button><button data-modo="custom">Custom</button>
+      <button data-flag="horizonte">Horizonte</button><button data-flag="ext">Extrapolar</button>
+    </div>
+    <div id="custom" hidden></div>
+  </div>
+  <div id="strafe" hidden><div id="strafePerilla"></div></div>
+  <div id="joy" hidden><div id="perilla"></div></div>
+</div>
+<script type="importmap">
+{ "imports": {
+  "three": "./node_modules/three/build/three.module.js",
+  "three/addons/": "./node_modules/three/examples/jsm/"
+} }
+</script>
+<script type="module" src="./main.js"></script>
+</body>
+</html>
