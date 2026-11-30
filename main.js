@@ -3,6 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
+import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
 
 // Arquitectura: la sesión immersive-ar solo aporta tracking (~20 Hz en ARCore) y su capa queda en negro.
 // El living se dibuja en un canvas WebGL normal dentro del dom-overlay, con window.requestAnimationFrame
@@ -140,9 +141,10 @@ if (TEX !== 'webp') {
 // La luz "Luz_Plafon" del .blend está en (−1.196, 1.84, 3.505), fuera de los dos difusores;
 // la del frente se pone debajo de su difusor.
 const PLAFONES = {
-  frente: { pos: [1.34, 2.55, 2.0], W: 18, difusor: (x) => x > -0.3 },  // 18 W como en el .blend
+  frente: { pos: [1.34, 2.55, 2.0], W: 12, difusor: (x) => x > -0.3 },  // 12 W (el .blend tiene 18; bajado a ojo)
   atras: { pos: [-2.16, 2.55, 2.0], W: 9, difusor: (x) => x <= -0.3 },
 };
+const COLOR_PLAFON = [1.0, 0.75, 0.5]; // blanco cálido (~3800 K, lineal); en el .blend era blanco puro
 const TUBOS_LED = [ // esquineros RGB: tubo vertical en x 3.27, emisión 50
   { color: [1.0, 0.0, 0.75], z: 0.33 },
   { color: [0.0, 0.9, 1.0], z: 3.646 },
@@ -152,19 +154,30 @@ const PR_REAL = num('pr', Math.min(devicePixelRatio, 2));
 const VIDRIO = /vidrio|glass|acrylic|fep/i;
 // ?plafones=frente,atras elige cuáles se prenden (luz + difusor); por defecto el de frente (sobre los monitores); ?plafones=0 apaga todos
 const PLAFONES_ON = (params.get('plafones') ?? 'frente').split(',').filter((k) => k in PLAFONES);
+// Tira LED_Blanco_Calido_Gabinete bajo la tapa del Robust (Blender x 0.097–1.123, y −0.305–−0.285, z 1.575–1.58).
+// Intensidad base = emisión 21 del .blend / π, ×40 a ojo (con ×1 casi no iluminaba); ?robust= cambia el factor, 0 la apaga.
+const ROBUST = { pos: [0.61, 1.574, 0.295], ancho: 1.026, alto: 0.02, color: [1.0, 0.55, 0.2], intensidad: 21 / Math.PI };
+const ROBUST_K = num('robust', 40);
 const LEDS_ON = params.get('leds') !== '0';         // tubos rosa/cian prendidos por defecto; ?leds=0 apaga luz y tubo
 
 // Luces puntuales en vez de RectAreaLight: en el celu cuestan menos (ver PERFORMANCE.md).
 function armarLuces() {
   const g = new THREE.Group();
   for (const p of PLAFONES_ON.map((k) => PLAFONES[k])) { // E = I/d² ≈ la del area light de P W a distancia d → I = P/π
-    const l = new THREE.PointLight(0xffffff, p.W / Math.PI, 0, 2);
+    const l = new THREE.PointLight(new THREE.Color().setRGB(...COLOR_PLAFON, THREE.LinearSRGBColorSpace), p.W / Math.PI, 0, 2);
     l.position.fromArray(p.pos);
     g.add(l);
   }
   for (const t of LEDS_ON ? TUBOS_LED : []) { // el tubo ya es emisivo; alcance ?ledr= en m (0 = sin límite)
     const l = new THREE.PointLight(new THREE.Color().setRGB(...t.color, THREE.LinearSRGBColorSpace), 3 * 50 * 0.03 * 1.43, num('ledr', 0), 2);
     l.position.set(3.15, 0.785, t.z);
+    g.add(l);
+  }
+  if (ROBUST_K > 0) { // RectAreaLight: franja pareja sobre el tablero, como la tira real (sin sombras)
+    RectAreaLightUniformsLib.init();
+    const r = ROBUST, l = new THREE.RectAreaLight(new THREE.Color().setRGB(...r.color, THREE.LinearSRGBColorSpace), r.intensidad * ROBUST_K, r.ancho, r.alto);
+    l.position.fromArray(r.pos);
+    l.lookAt(r.pos[0], 0, r.pos[2]); // emite hacia abajo
     g.add(l);
   }
   return g;
