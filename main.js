@@ -14,7 +14,8 @@ const num = (k, d) => (params.has(k) ? Number(params.get(k)) : d);
 
 // Pose inicial = cámara de la escena Web de living_room.blend, en coords glTF.
 // Blender (-3.3665, -2.4405, 1.8503) mirando (0.9755, 0.0377, -0.217) → glTF (x, z, -y).
-const SPAWN_POS = new THREE.Vector3(-3.3665, 1.8503, 2.4405);
+// Altura inicial fija en 1.00 m (la cámara del .blend está a 1.85 m).
+const SPAWN_POS = new THREE.Vector3(-3.3665, 1.0, 2.4405);
 const SPAWN_YAW = Math.atan2(-0.9755, 0.0377); // la cámara three mira hacia -Z
 let SPAWN_PITCH = Math.asin(-0.217);          // solo para la vista previa (sin AR)
 // ?cam=x,y,z,yaw°,pitch° fija la vista previa (capturas headless, tools/shot.mjs)
