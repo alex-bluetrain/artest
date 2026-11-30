@@ -17,7 +17,7 @@ const num = (k, d) => (params.has(k) ? Number(params.get(k)) : d);
 // Altura inicial fija en 1.00 m (la cámara del .blend está a 1.85 m).
 const SPAWN_POS = new THREE.Vector3(-3.3665, 1.0, 2.4405);
 const SPAWN_YAW = Math.atan2(-0.9755, 0.0377); // la cámara three mira hacia -Z
-let SPAWN_PITCH = Math.asin(-0.217);          // solo para la vista previa (sin AR)
+let SPAWN_PITCH = 0;                          // horizontal; solo para la vista previa (sin AR)
 // ?cam=x,y,z,yaw°,pitch° fija la vista previa (capturas headless, tools/shot.mjs)
 const CAM = params.get('cam')?.split(',').map(Number);
 // Zoom por pinch: focal equivalente 35 mm (diagonal 43.27 mm = diagonal del canvas). ?mm= focal inicial.
