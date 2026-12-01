@@ -113,7 +113,9 @@ const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.setSize(innerWidth, innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.toneMapping = THREE.AgXToneMapping;
+renderer.toneMapping = params.get('tm') === 'agx' ? THREE.AgXToneMapping : THREE.NeutralToneMapping; // Neutral respeta los colores saturados (AgX volvía oliva/crema el amarillo); ?tm=agx compara
+const SOMBRA = params.get('sombra') === '1';       // sombra real del plafón frontal (cubemap: 6 pasadas, cara en el celu)
+if (SOMBRA) { renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; }
 $('ui').prepend(renderer.domElement);
 
 const scene = new THREE.Scene();
@@ -154,9 +156,11 @@ const PR_REAL = num('pr', Math.min(devicePixelRatio, 2));
 const VIDRIO = /vidrio|glass|acrylic|fep/i;
 // ?plafones=frente,atras elige cuáles se prenden (luz + difusor); por defecto el de frente (sobre los monitores); ?plafones=0 apaga todos
 const PLAFONES_ON = (params.get('plafones') ?? 'frente').split(',').filter((k) => k in PLAFONES);
-// Tira LED_Blanco_Calido_Gabinete bajo la tapa del Robust (Blender x 0.097–1.123, y −0.305–−0.285, z 1.575–1.58).
+// Tubo LED del Robust (asset 3d-assets/tubo-led-robust): difusor en Blender x 0.029–1.185, y −0.297–−0.277, z 1.543–1.560 (tornillo del soporte a 60 mm del borde del aéreo).
+// La luz cubre solo el tramo visible entre soportes (caras internas x 0.077–1.137) y va 1 mm debajo de su base
+// (z 1.5404): si entra en los soportes los ilumina desde adentro.
 // Intensidad base = emisión 21 del .blend / π, ×40 a ojo (con ×1 casi no iluminaba); ?robust= cambia el factor, 0 la apaga.
-const ROBUST = { pos: [0.61, 1.574, 0.295], ancho: 1.026, alto: 0.02, color: [1.0, 0.55, 0.2], intensidad: 21 / Math.PI };
+const ROBUST = { pos: [0.607, 1.539, 0.287], ancho: 1.060, alto: 0.02, color: [1.0, 0.55, 0.2], intensidad: 21 / Math.PI };
 const ROBUST_K = num('robust', 40);
 const LEDS_ON = params.get('leds') !== '0';         // tubos rosa/cian prendidos por defecto; ?leds=0 apaga luz y tubo
 
@@ -166,6 +170,7 @@ function armarLuces() {
   for (const p of PLAFONES_ON.map((k) => PLAFONES[k])) { // E = I/d² ≈ la del area light de P W a distancia d → I = P/π
     const l = new THREE.PointLight(new THREE.Color().setRGB(...COLOR_PLAFON, THREE.LinearSRGBColorSpace), p.W / Math.PI, 0, 2);
     l.position.fromArray(p.pos);
+    if (SOMBRA) { l.castShadow = true; l.shadow.mapSize.set(2048, 2048); l.shadow.camera.near = 0.1; l.shadow.camera.far = 8; l.shadow.bias = -0.0003; l.shadow.normalBias = 0.005; }
     g.add(l);
   }
   for (const t of LEDS_ON ? TUBOS_LED : []) { // el tubo ya es emisivo; alcance ?ledr= en m (0 = sin límite)
@@ -224,9 +229,22 @@ cargador.load(TEX === 'webp' ? './living_room_pbr.glb' : `./living_room_pbr_${TE
     } else if (caja && !LEDS_ON && caja.min.x > 3.1 && caja.max.y - caja.min.y > 0.5) {
       m = o.material = m.clone(); m.emissiveIntensity = 0; (window.__apagados ??= []).push(o.name);
     }
+    if (SOMBRA && !vidrio) { // lo que está sobre la luz (plafón, techo) no proyecta; el resto proyecta y recibe
+      const bb = new THREE.Box3().setFromObject(o);
+      o.castShadow = bb.min.y < 2.4; o.receiveShadow = true;
+    }
     if (vidrio) Object.assign(m, { transparent: true, opacity: Math.min(m.opacity, 0.2), depthWrite: false });
   });
   scene.add(gltf.scene, armarLuces());
+  // vidrio negro translúcido en el hueco de 1 cm detrás de los paneles perforados: en la realidad por los agujeros casi no llega luz a la pared
+  // (en Blender: x 0.057–1.157, z 1.081–1.576, y −0.055 → en three.js z = 0.055). ?vidrio= opacidad (0 = sin vidrio)
+  const VIDRIO_OP = num('vidrio', 0.5);
+  if (VIDRIO_OP > 0) {
+    const v = new THREE.Mesh(new THREE.PlaneGeometry(1.100, 0.495),
+      new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: VIDRIO_OP, depthWrite: false }));
+    v.position.set(0.607, 1.3285, 0.055);
+    scene.add(v);
+  }
   if (AMBIENTE > 0) {
     scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
     scene.environmentIntensity = AMBIENTE;
